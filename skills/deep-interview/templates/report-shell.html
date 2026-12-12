@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{REPORT_TITLE}} — Deep Investigation Report</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
+  />
+  <style>
+    :root {
+      --bg: #f7f6f2;
+      --surface: #ffffff;
+      --surface-muted: #f0eee8;
+      --ink: #17191f;
+      --ink-muted: #525866;
+      --border: #e2dfd6;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.12);
+      --ok: #059669;
+      --ok-soft: rgba(5, 150, 105, 0.12);
+      --warn: #d97706;
+      --warn-soft: rgba(217, 119, 6, 0.14);
+      --danger: #e11d48;
+      --danger-soft: rgba(225, 29, 72, 0.12);
+      --shadow: 0 8px 28px rgba(17, 24, 39, 0.06);
+      --radius: 16px;
+      --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0e1117;
+      --surface: #161b24;
+      --surface-muted: #1e2532;
+      --ink: #eef2f7;
+      --ink-muted: #9aa4b6;
+      --border: #2a3344;
+      --accent: #60a5fa;
+      --accent-soft: rgba(96, 165, 250, 0.16);
+      --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, 0.15);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.16);
+      --danger: #fb7185;
+      --danger-soft: rgba(251, 113, 133, 0.16);
+      --shadow: 0 10px 32px rgba(0, 0, 0, 0.36);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      overflow-x: clip;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.7;
+      color: var(--ink);
+      background: var(--bg);
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+      overflow-x: clip;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Sticky Topbar + Mobile Pill Nav */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(12px);
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      font-size: 0.92rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .brand-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .theme-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .pill-nav {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 16px 10px;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .pill-nav::-webkit-scrollbar {
+      display: none;
+    }
+
+    .pill-nav a {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-muted);
+      text-decoration: none;
+      font-size: 0.84rem;
+      font-weight: 600;
+      transition: border-color 0.2s, color 0.2s, background 0.2s;
+    }
+
+    .pill-nav a:hover,
+    .pill-nav a:focus-visible {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+      outline: none;
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 24px 16px 72px;
+    }
+
+    .hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 24px;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .badge.ok { background: var(--ok-soft); color: var(--ok); }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .badge.danger { background: var(--danger-soft); color: var(--danger); }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: clamp(1.55rem, 5vw, 2.25rem);
+      line-height: 1.25;
+      letter-spacing: -0.025em;
+    }
+
+    .lead {
+      margin: 0 0 18px;
+      max-width: 68ch;
+      color: var(--ink-muted);
+      font-size: 1rem;
+    }
+
+    /* Ambiguity Meter */
+    .meter-card {
+      background: var(--surface-muted);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+
+    .meter-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.86rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+
+    .meter-track {
+      height: 10px;
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 84%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), var(--ok));
+      transform-origin: left center;
+      animation: growBar 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes growBar {
+      from { transform: scaleX(0.08); }
+      to { transform: scaleX(1); }
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .kpi {
+      background: var(--surface-muted);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .kpi-value {
+      margin-top: 4px;
+      font-size: 0.96rem;
+      font-weight: 600;
+    }
+
+    /* Sections & Diagram Cards */
+    section {
+      margin-top: 28px;
+      scroll-margin-top: 112px;
+    }
+
+    .section-head {
+      margin-bottom: 12px;
+    }
+
+    .section-kicker {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+    }
+
+    h2 {
+      margin: 2px 0 6px;
+      font-size: clamp(1.25rem, 3.8vw, 1.55rem);
+      line-height: 1.3;
+      letter-spacing: -0.02em;
+    }
+
+    .section-desc {
+      margin: 0;
+      max-width: 68ch;
+      color: var(--ink-muted);
+      font-size: 0.95rem;
+    }
+
+    .diagram-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      margin-top: 14px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .ctrl-btn {
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      color: var(--ink);
+      font: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s, color 0.2s;
+    }
+
+    .ctrl-btn:hover,
+    .ctrl-btn:focus-visible {
+      border-color: var(--accent);
+      outline: none;
+    }
+
+    .ctrl-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .step-indicator {
+      margin-left: auto;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+    }
+
+    .svg-stage {
+      width: 100%;
+      border-radius: 12px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      padding: 10px;
+      overflow-x: auto;
+    }
+
+    .svg-stage svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      min-width: 300px;
+    }
+
+    /* Animated SVG Primitives */
+    .flow-edge {
+      fill: none;
+      stroke: var(--border);
+      stroke-width: 2.5;
+      transition: stroke 0.3s, stroke-width 0.3s, opacity 0.3s;
+    }
+
+    .flow-edge.active {
+      stroke: var(--accent);
+      stroke-width: 3.5;
+      stroke-dasharray: 10 6;
+      animation: flowDash 1.1s linear infinite;
+    }
+
+    @keyframes flowDash {
+      from { stroke-dashoffset: 32; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    .diag-node {
+      cursor: pointer;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .diag-node rect {
+      fill: var(--surface);
+      stroke: var(--border);
+      stroke-width: 2;
+      transition: stroke 0.25s, fill 0.25s;
+    }
+
+    .diag-node.active rect {
+      stroke: var(--accent);
+      stroke-width: 3;
+      fill: color-mix(in srgb, var(--accent-soft) 65%, var(--surface));
+    }
+
+    .diag-node.dimmed {
+      opacity: 0.32;
+    }
+
+    .pulse-ring {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 2;
+      opacity: 0;
+    }
+
+    .diag-node.active .pulse-ring {
+      animation: pulseRing 1.8s ease-out infinite;
+    }
+
+    @keyframes pulseRing {
+      0% { opacity: 0.75; stroke-width: 3; }
+      100% { opacity: 0; stroke-width: 9; }
+    }
+
+    .node-title {
+      fill: var(--ink);
+      font-size: 14px;
+      font-weight: 700;
+      font-family: var(--font-sans);
+    }
+
+    .node-sub {
+      fill: var(--ink-muted);
+      font-size: 12px;
+      font-family: var(--font-sans);
+    }
+
+    .detail-panel {
+      margin-top: 12px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      border-left: 4px solid var(--accent);
+      background: var(--surface-muted);
+    }
+
+    .detail-title {
+      font-weight: 700;
+      font-size: 0.98rem;
+      margin: 0 0 4px;
+    }
+
+    .detail-body {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--ink-muted);
+    }
+
+    .evidence-tag {
+      display: inline-block;
+      margin-top: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink-muted);
+    }
+
+    /* Info Cards & Accordions */
+    .card-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .info-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .info-card h3 {
+      margin: 0 0 6px;
+      font-size: 1rem;
+    }
+
+    .info-card p,
+    .info-card ul {
+      margin: 0;
+      color: var(--ink-muted);
+      font-size: 0.93rem;
+    }
+
+    .info-card ul {
+      padding-left: 18px;
+    }
+
+    details {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-top: 10px;
+    }
+
+    summary {
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 0.95rem;
+      min-height: 36px;
+      display: flex;
+      align-items: center;
+    }
+
+    details[open] summary {
+      margin-bottom: 10px;
+      color: var(--accent);
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.86em;
+      background: var(--surface-muted);
+      padding: 1px 6px;
+      border-radius: 6px;
+    }
+
+    @media (min-width: 720px) {
+      .container {
+        padding: 36px 24px 96px;
+      }
+      .hero {
+        padding: 32px;
+      }
+      .kpi-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .card-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .diagram-card {
+        padding: 22px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .meter-fill,
+      .flow-edge.active,
+      .diag-node.active .pulse-ring {
+        animation: none !important;
+      }
+      * {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-text">{{REPORT_TITLE}}</span>
+      </div>
+      <button type="button" class="theme-btn" id="themeToggle" aria-label="Toggle color theme">Theme</button>
+    </div>
+    <nav class="pill-nav" aria-label="Report sections">
+      <a href="#overview">개요</a>
+      <a href="#flow">아키텍처 흐름</a>
+      <a href="#boundaries">범위·경계</a>
+      <a href="#roadmap">비교·로드맵</a>
+      <a href="#appendix">근거 부록</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section id="overview" class="hero">
+      <div class="badge-row">
+        <span class="badge">{{PROJECT_TYPE_BADGE}}</span>
+        <span class="badge ok">Ambiguity {{FINAL_AMBIGUITY}}%</span>
+        <span class="badge warn">{{ROUNDS_SUMMARY}}</span>
+      </div>
+      <h1>{{REPORT_TITLE}}</h1>
+      <p class="lead">{{EXECUTIVE_SUMMARY}}</p>
+
+      <div class="meter-card">
+        <div class="meter-header">
+          <span>인터뷰 명확도 수렴 (Ambiguity Reduction)</span>
+          <span>100% → {{FINAL_AMBIGUITY}}%</span>
+        </div>
+        <div class="meter-track" role="progressbar" aria-valuenow="84" aria-valuemin="0" aria-valuemax="100">
+          <div class="meter-fill"></div>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-label">핵심 의도 (Intent)</div>
+          <div class="kpi-value">{{INTENT_ONE_LINER}}</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">최종 목표 (Outcome)</div>
+          <div class="kpi-value">{{OUTCOME_ONE_LINER}}</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">결정 경계 (Boundary)</div>
+          <div class="kpi-value">{{BOUNDARY_ONE_LINER}}</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Diagram 1: Animated Architecture & Flow Stepper -->
+    <section id="flow">
+      <div class="section-head">
+        <div class="section-kicker">Diagram 01 · Interactive Flow</div>
+        <h2>심층조사 기반 핵심 흐름 및 아키텍처</h2>
+        <p class="section-desc">단계별 재생 버튼이나 다이어그램 노드를 탭해 실제 코드/문서 근거와 데이터 흐름을 확인하세요.</p>
+      </div>
+
+      <div class="diagram-card" data-stepper="flow">
+        <div class="controls">
+          <button type="button" class="ctrl-btn" data-action="prev">← 이전</button>
+          <button type="button" class="ctrl-btn active" data-action="play">⏸ 재생 중</button>
+          <button type="button" class="ctrl-btn" data-action="next">다음 →</button>
+          <span class="step-indicator" data-step-label>Step 1 / 4</span>
+        </div>
+
+        <div class="svg-stage">
+          <svg viewBox="0 0 640 370" role="img" aria-label="Animated Architecture Flow Diagram">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor"></path>
+              </marker>
+            </defs>
+
+            <!-- Edges -->
+            <path class="flow-edge active" data-edge-step="1" d="M 320 76 L 320 116" />
+            <path class="flow-edge" data-edge-step="2" d="M 320 184 L 180 226" />
+            <path class="flow-edge" data-edge-step="2" d="M 320 184 L 460 226" />
+            <path class="flow-edge" data-edge-step="3" d="M 180 294 L 320 318" />
+            <path class="flow-edge" data-edge-step="3" d="M 460 294 L 320 318" />
+
+            <!-- Step 1 Node -->
+            <g class="diag-node active" data-node-step="0" tabindex="0" role="button" aria-label="Step 1">
+              <rect class="pulse-ring" x="150" y="14" width="340" height="62" rx="14" />
+              <rect x="150" y="14" width="340" height="62" rx="14" />
+              <text class="node-title" x="320" y="40" text-anchor="middle">1. 입력 &amp; 인터뷰 의도 수렴</text>
+              <text class="node-sub" x="320" y="60" text-anchor="middle">Context Snapshot + Spec Contract</text>
+            </g>
+
+            <!-- Step 2 Node -->
+            <g class="diag-node" data-node-step="1" tabindex="0" role="button" aria-label="Step 2">
+              <rect class="pulse-ring" x="150" y="118" width="340" height="66" rx="14" />
+              <rect x="150" y="118" width="340" height="66" rx="14" />
+              <text class="node-title" x="320" y="146" text-anchor="middle">2. 코드베이스·외부 심층조사</text>
+              <text class="node-sub" x="320" y="167" text-anchor="middle">실제 모듈 추적 + 가정 검증</text>
+            </g>
+
+            <!-- Step 3 Nodes -->
+            <g class="diag-node" data-node-step="2" tabindex="0" role="button" aria-label="Step 3A">
+              <rect class="pulse-ring" x="36" y="226" width="268" height="68" rx="14" />
+              <rect x="36" y="226" width="268" height="68" rx="14" />
+              <text class="node-title" x="170" y="255" text-anchor="middle">3A. 영향 모듈 &amp; 리스크</text>
+              <text class="node-sub" x="170" y="276" text-anchor="middle">[from-code] 정밀 근거</text>
+            </g>
+
+            <g class="diag-node" data-node-step="2" tabindex="0" role="button" aria-label="Step 3B">
+              <rect class="pulse-ring" x="336" y="226" width="268" height="68" rx="14" />
+              <rect x="336" y="226" width="268" height="68" rx="14" />
+              <text class="node-title" x="470" y="255" text-anchor="middle">3B. 대안 &amp; 베스트 프랙티스</text>
+              <text class="node-sub" x="470" y="276" text-anchor="middle">[from-research] 트레이드오프</text>
+            </g>
+
+            <!-- Step 4 Node -->
+            <g class="diag-node" data-node-step="3" tabindex="0" role="button" aria-label="Step 4">
+              <rect class="pulse-ring" x="140" y="316" width="360" height="44" rx="12" />
+              <rect x="140" y="316" width="360" height="44" rx="12" />
+              <text class="node-title" x="320" y="343" text-anchor="middle">4. 실행 가능한 설계 결론 &amp; 검증 기준</text>
+            </g>
+          </svg>
+        </div>
+
+        <div class="detail-panel" data-detail-panel>
+          <p class="detail-title" data-detail-title>1. 입력 &amp; 인터뷰 의도 수렴</p>
+          <p class="detail-body" data-detail-body>인터뷰에서 확정된 의도, 비목표, 결정 경계를 조사 기준으로 고정합니다.</p>
+          <span class="evidence-tag" data-detail-tag>[from-user] .deep-interview/specs/</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Diagram 2: Scope, Non-Goals & Decision Boundaries -->
+    <section id="boundaries">
+      <div class="section-head">
+        <div class="section-kicker">Diagram 02 · Guardrails</div>
+        <h2>범위(In-Scope), 비목표(Non-Goals), 결정 경계</h2>
+        <p class="section-desc">필터 버튼을 눌러 포함 범위, 제외 항목, 승인 필요 경계를 계층별로 확인하세요.</p>
+      </div>
+
+      <div class="diagram-card" data-filter-group="boundaries">
+        <div class="controls">
+          <button type="button" class="ctrl-btn active" data-filter="all">전체</button>
+          <button type="button" class="ctrl-btn" data-filter="in-scope">In-Scope</button>
+          <button type="button" class="ctrl-btn" data-filter="gate">승인 경계</button>
+          <button type="button" class="ctrl-btn" data-filter="non-goal">Non-Goals</button>
+        </div>
+
+        <div class="svg-stage">
+          <svg viewBox="0 0 640 280" role="img" aria-label="Scope and Decision Boundary Map">
+            <g class="diag-node" data-layer="non-goal">
+              <rect x="16" y="16" width="608" height="248" rx="18" style="stroke: var(--danger); stroke-dasharray: 8 6;" />
+              <text class="node-title" x="36" y="44" style="fill: var(--danger);">OUT OF SCOPE / NON-GOALS (명시적 제외)</text>
+              <text class="node-sub" x="36" y="64">{{NON_GOALS_SHORT}}</text>
+            </g>
+
+            <g class="diag-node" data-layer="gate">
+              <rect x="40" y="82" width="560" height="162" rx="14" style="stroke: var(--warn); stroke-width: 2.5;" />
+              <text class="node-title" x="60" y="110" style="fill: var(--warn);">DECISION BOUNDARY (사용자 승인 필요)</text>
+              <text class="node-sub" x="60" y="130">{{APPROVAL_BOUNDARY_SHORT}}</text>
+            </g>
+
+            <g class="diag-node" data-layer="in-scope">
+              <rect x="64" y="148" width="512" height="78" rx="12" style="stroke: var(--ok); stroke-width: 3;" />
+              <text class="node-title" x="84" y="180" style="fill: var(--ok);">IN-SCOPE CORE (자율 실행 가능 영역)</text>
+              <text class="node-sub" x="84" y="203">{{IN_SCOPE_SHORT}}</text>
+            </g>
+          </svg>
+        </div>
+
+        <div class="detail-panel" id="boundaryDetail">
+          <p class="detail-title">전체 경계 요약</p>
+          <p class="detail-body">핵심 목표는 자율 구현 영역(초록)에 집중하고, 아키텍처·계약 변경은 승인 경계(황색)에서 멈추며, Non-Goals(적색)는 범위 팽창을 원천 차단합니다.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Diagram 3: As-Is vs To-Be / Execution Roadmap Toggle -->
+    <section id="roadmap">
+      <div class="section-head">
+        <div class="section-kicker">Diagram 03 · Evolution &amp; Roadmap</div>
+        <h2>현재(As-Is) vs 제안(To-Be) 및 실행 로드맵</h2>
+        <p class="section-desc">상태 전환 버튼으로 구조 변화와 단계별 검증 기준을 비교하세요.</p>
+      </div>
+
+      <div class="diagram-card">
+        <div class="controls">
+          <button type="button" class="ctrl-btn active" data-compare="asis">현재 (As-Is)</button>
+          <button type="button" class="ctrl-btn" data-compare="tobe">제안 (To-Be)</button>
+        </div>
+
+        <div class="svg-stage">
+          <svg viewBox="0 0 640 210" role="img" aria-label="As-Is vs To-Be Comparison Diagram">
+            <path class="flow-edge active" id="compareEdge" d="M 190 105 L 260 105 M 400 105 L 450 105" />
+            <g class="diag-node active" id="cmpNode1">
+              <rect x="24" y="64" width="166" height="82" rx="14" />
+              <text class="node-title" x="107" y="98" text-anchor="middle" id="cmpTitle1">현재 진입점</text>
+              <text class="node-sub" x="107" y="120" text-anchor="middle" id="cmpSub1">암묵적 가정 혼재</text>
+            </g>
+            <g class="diag-node" id="cmpNode2">
+              <rect x="260" y="64" width="140" height="82" rx="14" />
+              <text class="node-title" x="330" y="98" text-anchor="middle" id="cmpTitle2">병목 구간</text>
+              <text class="node-sub" x="330" y="120" text-anchor="middle" id="cmpSub2">책임 경계 모호</text>
+            </g>
+            <g class="diag-node" id="cmpNode3">
+              <rect x="450" y="64" width="166" height="82" rx="14" />
+              <text class="node-title" x="533" y="98" text-anchor="middle" id="cmpTitle3">현재 결과</text>
+              <text class="node-sub" x="533" y="120" text-anchor="middle" id="cmpSub3">재작업·리스크 누적</text>
+            </g>
+          </svg>
+        </div>
+
+        <div class="detail-panel" id="compareDetail">
+          <p class="detail-title">현재 상태 (As-Is)</p>
+          <p class="detail-body">조사에서 확인된 현재 구조의 병목과 리스크 요인을 요약합니다.</p>
+        </div>
+      </div>
+
+      <div class="card-grid">
+        <article class="info-card">
+          <h3>검증 가능한 수용 기준 (Acceptance Criteria)</h3>
+          <ul>
+            <li>{{ACCEPTANCE_CRITERIA_1}}</li>
+            <li>{{ACCEPTANCE_CRITERIA_2}}</li>
+          </ul>
+        </article>
+        <article class="info-card">
+          <h3>핵심 리스크 &amp; 완화 전략</h3>
+          <ul>
+            <li>{{RISK_MITIGATION_1}}</li>
+            <li>{{RISK_MITIGATION_2}}</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <!-- Appendix -->
+    <section id="appendix">
+      <div class="section-head">
+        <div class="section-kicker">Traceability Appendix</div>
+        <h2>근거 출처 및 원본 산출물</h2>
+      </div>
+      <details>
+        <summary>원본 인터뷰 산출물 경로</summary>
+        <ul>
+          <li>Context Snapshot: <code>{{CONTEXT_PATH}}</code></li>
+          <li>Transcript Summary: <code>{{TRANSCRIPT_PATH}}</code></li>
+          <li>Execution-Ready Spec: <code>{{SPEC_PATH}}</code></li>
+        </ul>
+      </details>
+      <details>
+        <summary>조사 근거 태그 ([from-code] / [from-research] / [from-user])</summary>
+        <ul>
+          <li><code>[from-code]</code> {{EVIDENCE_CODE_ITEM}}</li>
+          <li><code>[from-research]</code> {{EVIDENCE_RESEARCH_ITEM}}</li>
+          <li><code>[from-user]</code> {{EVIDENCE_USER_ITEM}}</li>
+        </ul>
+      </details>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      // 1. Theme toggle with system preference default
+      const root = document.documentElement;
+      const themeBtn = document.getElementById('themeToggle');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      let theme = prefersDark ? 'dark' : 'light';
+      function applyTheme(next) {
+        theme = next;
+        root.setAttribute('data-theme', next);
+        themeBtn.textContent = next === 'dark' ? '☀️ 라이트' : '🌙 다크';
+      }
+      applyTheme(theme);
+      themeBtn.addEventListener('click', () => applyTheme(theme === 'dark' ? 'light' : 'dark'));
+
+      // 2. Diagram 1: Interactive Animated Flow Stepper
+      const flowSteps = [
+        {
+          title: '1. 입력 & 인터뷰 의도 수렴',
+          body: '인터뷰에서 확정된 의도, 비목표, 결정 경계를 조사 기준으로 고정합니다.',
+          tag: '[from-user] .deep-interview/specs/'
+        },
+        {
+          title: '2. 코드베이스·외부 심층조사',
+          body: '관련 소스 코드와 문서를 정밀 추적하고 핵심 가정을 증거로 검증합니다.',
+          tag: '[from-code] Read-only codebase trace'
+        },
+        {
+          title: '3. 영향 모듈·리스크 & 대안 비교',
+          body: '변경 영향 범위와 아키텍처 대안별 트레이드오프를 구조적으로 비교합니다.',
+          tag: '[from-code] + [from-research]'
+        },
+        {
+          title: '4. 실행 가능한 설계 결론 & 검증 기준',
+          body: '단계별 실행 로드맵과 테스트 가능한 수용 기준을 확정합니다.',
+          tag: '[synthesis] Ready for planning or execution'
+        }
+      ];
+
+      const stepperEl = document.querySelector('[data-stepper="flow"]');
+      const nodes = Array.from(stepperEl.querySelectorAll('[data-node-step]'));
+      const edges = Array.from(stepperEl.querySelectorAll('[data-edge-step]'));
+      const stepLabel = stepperEl.querySelector('[data-step-label]');
+      const detailTitle = stepperEl.querySelector('[data-detail-title]');
+      const detailBody = stepperEl.querySelector('[data-detail-body]');
+      const detailTag = stepperEl.querySelector('[data-detail-tag]');
+      const playBtn = stepperEl.querySelector('[data-action="play"]');
+      const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      let currentStep = 0;
+      let playing = !reducedMotion;
+      let timer = null;
+
+      function renderStep(idx) {
+        currentStep = (idx + flowSteps.length) % flowSteps.length;
+        nodes.forEach((n) => {
+          const s = Number(n.getAttribute('data-node-step'));
+          n.classList.toggle('active', s === currentStep);
+          n.classList.toggle('dimmed', s > currentStep);
+        });
+        edges.forEach((e) => {
+          const s = Number(e.getAttribute('data-edge-step'));
+          e.classList.toggle('active', s <= currentStep);
+        });
+        stepLabel.textContent = `Step ${currentStep + 1} / ${flowSteps.length}`;
+        const info = flowSteps[currentStep];
+        detailTitle.textContent = info.title;
+        detailBody.textContent = info.body;
+        detailTag.textContent = info.tag;
+      }
+
+      function syncPlayButton() {
+        playBtn.textContent = playing ? '⏸ 재생 중' : '▶ 자동 재생';
+        playBtn.classList.toggle('active', playing);
+      }
+
+      function restartTimer() {
+        if (timer) clearInterval(timer);
+        if (playing) {
+          timer = setInterval(() => renderStep(currentStep + 1), 3200);
+        }
+      }
+
+      stepperEl.querySelector('[data-action="prev"]').addEventListener('click', () => {
+        playing = false; syncPlayButton(); restartTimer();
+        renderStep(currentStep - 1);
+      });
+      stepperEl.querySelector('[data-action="next"]').addEventListener('click', () => {
+        playing = false; syncPlayButton(); restartTimer();
+        renderStep(currentStep + 1);
+      });
+      playBtn.addEventListener('click', () => {
+        playing = !playing; syncPlayButton(); restartTimer();
+      });
+      nodes.forEach((n) => {
+        const selectNode = () => {
+          playing = false; syncPlayButton(); restartTimer();
+          renderStep(Number(n.getAttribute('data-node-step')));
+        };
+        n.addEventListener('click', selectNode);
+        n.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); selectNode(); }
+        });
+      });
+
+      renderStep(0);
+      syncPlayButton();
+      restartTimer();
+
+      // 3. Diagram 2: Scope & Boundary Filter
+      const boundaryCopy = {
+        all: ['전체 경계 요약', '핵심 목표는 자율 구현 영역(초록)에 집중하고, 계약·아키텍처 변경은 승인 경계(황색)에서 멈추며, Non-Goals(적색)는 제외합니다.'],
+        'in-scope': ['In-Scope Core', '인터뷰에서 합의된 핵심 구현 대상과 자율 결정 가능 영역입니다.'],
+        gate: ['Decision Boundaries (승인 게이트)', '에이전트가 임의로 넘지 않고 반드시 사용자 확인을 받아야 하는 경계입니다.'],
+        'non-goal': ['Explicit Non-Goals (제외 범위)', '범위 팽창을 막기 위해 이번 단계에서 명시적으로 배제한 항목입니다.']
+      };
+      const filterGroup = document.querySelector('[data-filter-group="boundaries"]');
+      const filterBtns = Array.from(filterGroup.querySelectorAll('[data-filter]'));
+      const layers = Array.from(filterGroup.querySelectorAll('[data-layer]'));
+      const boundaryDetail = document.getElementById('boundaryDetail');
+
+      filterBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const active = btn.getAttribute('data-filter');
+          filterBtns.forEach((b) => b.classList.toggle('active', b === btn));
+          layers.forEach((l) => {
+            const name = l.getAttribute('data-layer');
+            l.classList.toggle('dimmed', active !== 'all' && name !== active);
+          });
+          const [t, b] = boundaryCopy[active];
+          boundaryDetail.querySelector('.detail-title').textContent = t;
+          boundaryDetail.querySelector('.detail-body').textContent = b;
+        });
+      });
+
+      // 4. Diagram 3: As-Is vs To-Be Toggle
+      const compareStates = {
+        asis: {
+          nodes: [
+            ['현재 진입점', '암묵적 가정 혼재'],
+            ['병목 구간', '책임 경계 모호'],
+            ['현재 결과', '재작업·리스크 누적']
+          ],
+          title: '현재 상태 (As-Is)',
+          body: '심층조사에서 확인된 현재 구조의 병목과 리스크 요인을 요약합니다.'
+        },
+        tobe: {
+          nodes: [
+            ['명확화된 진입점', '스펙·경계 고정'],
+            ['정렬된 아키텍처', '책임·계약 분리'],
+            ['목표 결과', '검증 가능한 완료']
+          ],
+          title: '제안 상태 (To-Be)',
+          body: '인터뷰 합의와 심층조사 결과를 반영한 목표 구조와 기대 효과입니다.'
+        }
+      };
+      const cmpBtns = Array.from(document.querySelectorAll('[data-compare]'));
+      const cmpDetail = document.getElementById('compareDetail');
+      cmpBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const mode = btn.getAttribute('data-compare');
+          cmpBtns.forEach((b) => b.classList.toggle('active', b === btn));
+          const cfg = compareStates[mode];
+          cfg.nodes.forEach(([t, s], i) => {
+            document.getElementById(`cmpTitle${i + 1}`).textContent = t;
+            document.getElementById(`cmpSub${i + 1}`).textContent = s;
+            document.getElementById(`cmpNode${i + 1}`).classList.toggle('active', mode === 'tobe' || i === 0);
+          });
+          cmpDetail.querySelector('.detail-title').textContent = cfg.title;
+          cmpDetail.querySelector('.detail-body').textContent = cfg.body;
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

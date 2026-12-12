@@ -1,0 +1,46 @@
+{
+  "name": "@log-just/deep-interview",
+  "version": "1.0.0",
+  "description": "Standalone Socratic deep-interview skill with mathematical ambiguity gating and animated-diagram single-HTML investigation reports for Claude Code, Antigravity, and OpenCode2.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/log-just/deep-interview.git"
+  },
+  "homepage": "https://github.com/log-just/deep-interview",
+  "bugs": {
+    "url": "https://github.com/log-just/deep-interview/issues"
+  },
+  "keywords": [
+    "agent-skills",
+    "claude-code",
+    "antigravity",
+    "opencode",
+    "socratic-interview",
+    "requirements",
+    "deep-interview",
+    "html-report"
+  ],
+  "bin": {
+    "deep-interview-install": "./scripts/install.mjs"
+  },
+  "files": [
+    "skills/",
+    "scripts/",
+    "plugin.json",
+    ".claude-plugin/",
+    "opencode.json",
+    "README.md",
+    "INSTALL.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "check:report-shell": "node skills/deep-interview/scripts/di.mjs validate-report --file skills/deep-interview/templates/report-shell.html",
+    "install:dry-run": "node scripts/install.mjs --agent all --scope project --dry-run"
+  }
+}

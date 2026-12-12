@@ -1,0 +1,32 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "deep-interview",
+  "owner": {
+    "name": "log-just",
+    "url": "https://github.com/log-just"
+  },
+  "metadata": {
+    "description": "Standalone Socratic deep-interview skill with ambiguity gating and animated-diagram single-HTML investigation reports.",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "deep-interview",
+      "description": "Intent-first Socratic deep interview with mathematical ambiguity gating and mobile-first animated HTML investigation reports.",
+      "version": "1.0.0",
+      "author": {
+        "name": "log-just",
+        "url": "https://github.com/log-just"
+      },
+      "source": "./",
+      "category": "productivity",
+      "keywords": [
+        "deep-interview",
+        "socratic",
+        "requirements",
+        "ambiguity",
+        "html-report"
+      ]
+    }
+  ]
+}

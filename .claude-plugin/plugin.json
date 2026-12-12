@@ -1,0 +1,20 @@
+{
+  "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
+  "name": "deep-interview",
+  "version": "1.0.0",
+  "description": "Intent-first Socratic deep interview with mathematical ambiguity gating, brownfield grounding, and mobile-first animated-diagram single-HTML investigation reports.",
+  "author": {
+    "name": "log-just",
+    "url": "https://github.com/log-just"
+  },
+  "homepage": "https://github.com/log-just/deep-interview",
+  "repository": "https://github.com/log-just/deep-interview",
+  "license": "MIT",
+  "keywords": [
+    "deep-interview",
+    "socratic",
+    "requirements",
+    "ambiguity",
+    "html-report"
+  ]
+}

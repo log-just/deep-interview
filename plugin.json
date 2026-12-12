@@ -1,0 +1,9 @@
+{
+  "name": "deep-interview",
+  "description": "Standalone Socratic deep-interview skill with mathematical ambiguity gating, brownfield grounding, and mobile-first animated-diagram HTML investigation reports.",
+  "homepage": "https://github.com/log-just/deep-interview",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/log-just/deep-interview.git"
+  }
+}
