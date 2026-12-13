@@ -2,7 +2,7 @@
 
 **Standalone, platform-agnostic Socratic deep interview skill with mathematical ambiguity gating, brownfield grounding, and a built-in Deep Investigation → Mobile-First Animated-Diagram Single HTML Report pipeline.**
 
-Works on **Claude Code**, **Antigravity**, and **OpenCode2** across both **CLI and GUI** surfaces—with zero external runtime dependencies (pure Node.js >= 18 stdlib helper + plain-file fallback).
+Works on **Claude Code**, **Antigravity / Gemini Desktop** *(Gemini CLI & Web excluded)*, **OpenCode2 / OpenCode Desktop**, **Codex CLI**, and **GPT Desktop** (**Codex Desktop** & **ChatGPT Desktop**) across **CLI, Desktop, and GUI** surfaces—with zero external runtime dependencies (pure Node.js >= 18 stdlib helper + plain-file fallback).
 
 > Inspired by the Socratic Ouroboros interview & ambiguity-gating methodology of [`Yeachan-Heo/oh-my-codex`](https://github.com/Yeachan-Heo/oh-my-codex), rebuilt as a clean, standalone, cross-agent skill with an integrated animated HTML report workflow.
 
@@ -29,14 +29,14 @@ Vague Idea
   - Responsive mobile-first editorial layout (`360px` phone to desktop, `word-break: keep-all`, light/dark theme, zero horizontal overflow).
   - Interactive animated inline SVG diagrams (traveling flow pulses, `Prev / Play-Pause / Next` step controls, tap-to-inspect node cards, scope/boundary layer filters, As-Is vs To-Be comparison, `prefers-reduced-motion` support).
   - Deterministic quality check via `di.mjs validate-report` before delivery.
-- **CLI & GUI Native Surface Support**: Automatically adapts to Claude Code (`AskUserQuestion`), Antigravity (`ask_question`), OpenCode2 (`question`), or concise single plain-text fallback.
+- **CLI, Desktop & GUI Native Surface Support**: Automatically adapts to Claude Code (`AskUserQuestion`), Antigravity / Gemini Desktop (`ask_question`), OpenCode2 / OpenCode Desktop (`question`), Codex CLI & Codex Desktop (`request_user_input` / plain-text), ChatGPT Desktop (Skills upload + plain-text/plain-file fallback), or concise single plain-text fallback.
 
 ---
 
 ## Quick Install (CLI & GUI)
 
-### Option 1: Ask Your Agent Directly (Works in Every GUI & CLI)
-Paste this single sentence into **Claude Code (CLI/Desktop/VS Code)**, **Antigravity (CLI/IDE)**, or **OpenCode2 (TUI/Web/IDE)**:
+### Option 1: Ask Your Agent Directly (Works in Every CLI, Desktop & GUI)
+Paste this single sentence into **Claude Code (CLI/Desktop/VS Code)**, **Antigravity / Gemini Desktop**, **OpenCode2 (CLI/TUI/Desktop/Web/IDE)**, **Codex CLI**, or **GPT Desktop (Codex Desktop / ChatGPT Desktop)**:
 
 ```text
 Install the deep-interview skill from https://github.com/log-just/deep-interview following its INSTALL.md for my current agent environment, and verify the installation.
@@ -44,12 +44,14 @@ Install the deep-interview skill from https://github.com/log-just/deep-interview
 
 ### Option 2: Native One-Liners
 
-| Platform | CLI & GUI Install Command |
+| Platform | CLI, Desktop & GUI Install Command |
 |---|---|
 | **Universal (`skills.sh`)** | `npx skills add log-just/deep-interview` |
 | **Claude Code (CLI / Desktop / VS Code)** | `/plugin marketplace add log-just/deep-interview` then `/plugin install deep-interview@deep-interview` |
-| **Antigravity (CLI / IDE)** | `agy plugin install https://github.com/log-just/deep-interview` |
-| **OpenCode2 / All Agents (Zero-Dep Script)** | `git clone https://github.com/log-just/deep-interview.git /tmp/di && node /tmp/di/scripts/install.mjs --agent opencode --scope global` |
+| **Antigravity / Gemini Desktop** | `agy plugin install https://github.com/log-just/deep-interview` or `node scripts/install.mjs --agent gemini-desktop --scope global` |
+| **OpenCode2 (CLI / TUI / Desktop / Web / IDE)** | `git clone https://github.com/log-just/deep-interview.git /tmp/di && node /tmp/di/scripts/install.mjs --agent opencode-desktop --scope global` |
+| **Codex CLI & Codex Desktop (GPT Desktop Local)** | `git clone https://github.com/log-just/deep-interview.git /tmp/di && node /tmp/di/scripts/install.mjs --agent codex --scope global` |
+| **ChatGPT Desktop (GPT Desktop Skills Upload)** | Zip or select `skills/deep-interview/` and upload via the **Skills / Plugins** sidebar (see [INSTALL.md](./INSTALL.md)) |
 
 See [INSTALL.md](./INSTALL.md) for full project/global installation, GUI steps, configuration overrides, and uninstall commands.
 
@@ -97,8 +99,8 @@ See [docs/qa/deep-interview-validation.md](./docs/qa/deep-interview-validation.m
 
 **`deep-interview`**는 구현 전 모호한 아이디어를 **소크라테스식 질문 루프 + 정량적 모호성 게이팅**으로 명확화하고, 그 산출물(`.deep-interview/{context,interviews,specs}/`)을 바탕으로 **심층조사 → 모바일 최적화·애니메이션 다이어그램 중심 단일 HTML 보고서**(`.deep-interview/reports/deep-interview-{slug}.html`)까지 완성하는 독립형 스킬입니다.
 
-### 에이전트로 바로 설치하기 (CLI / GUI 공통)
-Claude Code(CLI/데스크톱/VS Code), Antigravity(CLI/IDE), OpenCode2(TUI/Web/IDE) 채팅창에 아래 한 문장을 그대로 입력하세요:
+### 에이전트로 바로 설치하기 (CLI / Desktop / GUI 공통)
+Claude Code(CLI/데스크톱/VS Code), Antigravity / Gemini Desktop, OpenCode2(CLI/TUI/데스크톱/Web/IDE), Codex CLI, GPT Desktop(Codex Desktop / ChatGPT Desktop) 채팅창에 아래 한 문장을 그대로 입력하세요:
 
 ```text
 https://github.com/log-just/deep-interview 의 INSTALL.md를 참고해서 현재 에이전트 환경에 deep-interview 스킬을 설치하고 정상 동작 여부를 검증해줘.

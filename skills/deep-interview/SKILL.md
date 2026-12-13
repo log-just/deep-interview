@@ -66,7 +66,7 @@ Conduct the entire interview, write all artifacts (context snapshot, transcript 
   - `[from-user]` — goals, preferences, business logic, scope, non-goals, acceptance criteria, tradeoffs, and any decision-bearing interpretation.
 - **Auto-confirm descriptive facts only**: if a finding implies what the feature should do, which pattern to follow, which tradeoff to accept, or what stays in/out of scope, route the decision-bearing question to the user as `[from-user]`.
 - **Dialectic Rhythm Guard**: track consecutive non-user fact discoveries and confirmation-style answers (`[from-code][auto-confirmed]`, `[from-code]`, `[from-research]`). After **3 consecutive** non-user/confirmation turns, the next material user-facing round MUST solicit direct human judgment (`[from-user]`) unless the closure audit says the interview is ready to crystallize.
-- **Surface-aware questioning (CLI & GUI)**: read [references/platform-adapters.md](./references/platform-adapters.md) and use the host platform's native structured question tool (`AskUserQuestion` in Claude Code, `ask_question` in Antigravity, `question` in OpenCode2) for bounded choices, or exactly one concise plain-text question for open-ended Socratic probing and fallback surfaces.
+- **Surface-aware questioning (CLI, Desktop & GUI)**: read [references/platform-adapters.md](./references/platform-adapters.md) and use the host platform's native structured question tool (`AskUserQuestion` in Claude Code, `ask_question` in Antigravity / Gemini Desktop, `question` in OpenCode2 / OpenCode Desktop, `request_user_input` when available in Codex CLI / Codex Desktop) for bounded choices, or exactly one concise plain-text question for open-ended Socratic probing, ChatGPT Desktop, and fallback surfaces.
 - **Single-writer deterministic state**: persist state and compute scores via `node <skill-dir>/scripts/di.mjs` whenever Node.js (>= 18) is available. If Node.js is unavailable, follow the plain-file JSON fallback in [references/state-schema.md](./references/state-schema.md).
 - **Stop when clear**: once ambiguity is at or below threshold, stop ordinary questioning and run the practical closure audit. Crystallize when readiness gates pass; otherwise ask only a final closure question naming the unmet gate.
 - **No direct implementation**: Deep Interview is strictly a requirements and investigation mode. Never modify application source code inside this skill.
@@ -197,7 +197,7 @@ Treat `.deep-interview/specs/deep-interview-{slug}.md` (plus its context snapsho
 
 ### 2. Plan / Architecture Review
 - **Best When**: Requirements are solid and you want a formal architecture/implementation plan before writing code.
-- **Action**: Hand off `.deep-interview/specs/deep-interview-{slug}.md` (and optional HTML report) to the host platform's native planning workflow (Claude Plan Mode, Antigravity `/plan`, or OpenCode Plan agent). Do not repeat requirement discovery.
+- **Action**: Hand off `.deep-interview/specs/deep-interview-{slug}.md` (and optional HTML report) to the host platform's native planning workflow (Claude Plan Mode, Antigravity / Gemini Desktop `/plan`, OpenCode Plan agent, or Codex Plan mode). Do not repeat requirement discovery.
 
 ### 3. Implement Directly
 - **Best When**: Requirements and boundaries are crisp enough for immediate implementation.

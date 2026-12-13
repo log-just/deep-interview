@@ -1,6 +1,6 @@
 # Deep-Interview Transcript-Style & HTML Report Validation
 
-Scope: manual transcript-style validation and HTML report audit for the standalone cross-platform `deep-interview` skill (Claude Code, Antigravity, OpenCode2 — CLI & GUI).
+Scope: manual transcript-style validation and HTML report audit for the standalone cross-platform `deep-interview` skill (Claude Code, Antigravity / Gemini Desktop, OpenCode2 / OpenCode Desktop, Codex CLI, and GPT Desktop [Codex Desktop & ChatGPT Desktop]).
 
 This lane complements the automated deterministic tests in `tests/skill-contract.test.mjs`, `tests/di-cli.test.mjs`, and `tests/install.test.mjs`. Because `SKILL.md` is an instruction surface rather than a compiled runtime, this document validates conversational Socratic pressure, platform-neutral surface ergonomics, and the Phase 5 Deep Investigation → Single Animated HTML Report output.
 
@@ -84,16 +84,19 @@ This lane complements the automated deterministic tests in `tests/skill-contract
 
 ---
 
-## 3. Six-Surface Compatibility Matrix (CLI & GUI)
+## 3. Cross-Platform Compatibility Matrix (CLI, Desktop & GUI)
 
 | Platform | Surface | Question Path | Codebase / Web Research | Install Path | Status |
 |---|---|---|---|---|---|
 | **Claude Code** | CLI | `AskUserQuestion` / plain-text | `Read`/`Glob`/`Grep`/`Explore`, `WebSearch` | `/plugin` or `.claude/skills/deep-interview` | Verified contract |
 | **Claude Code** | Desktop / VS Code GUI | `AskUserQuestion` / plain-text | Native tools + Explore subagent | `/plugin` or `~/.claude/skills/deep-interview` | Verified contract |
 | **Antigravity** | CLI | `ask_question` / plain-text (no desktop-UI refs) | `read_file`, `research` subagent, `search_web` | `agy plugin install` or `.agents/skills/deep-interview` | Verified contract |
-| **Antigravity** | IDE GUI | `ask_question` / plain-text | Native tools + `research` subagent | `~/.gemini/config/skills/deep-interview` | Verified contract |
-| **OpenCode2** | CLI / TUI | Native `question` / plain-text | Native read/grep/glob + explore | `.opencode/skills/deep-interview` or `~/.config/opencode/skills/deep-interview` | Verified contract |
-| **OpenCode2** | Web / IDE GUI | Native `question` / plain-text | Native read/grep/glob + web when enabled | `~/.config/opencode/skills/deep-interview` | Verified contract |
+| **Antigravity / Gemini Desktop** | IDE / Desktop GUI | `ask_question` / plain-text | Native tools + `research` subagent | `~/.gemini/config/skills/deep-interview` (`--agent gemini-desktop`) | Verified contract |
+| **OpenCode2** | CLI / TUI | Native `question` / plain-text | Native read/grep/glob + `explore` | `.opencode/skills/deep-interview` or `~/.config/opencode/skills/deep-interview` | Verified contract |
+| **OpenCode2** | Desktop / Web / IDE GUI | Native `question` / plain-text | Native read/grep/glob + web when enabled | `~/.config/opencode/skills/deep-interview` (`--agent opencode-desktop`) | Verified contract |
+| **Codex** | Codex CLI | `request_user_input` / plain-text (Default mode) | Native read/search/shell + read-only subagent | `.codex/skills/deep-interview` or `~/.codex/skills/deep-interview` + `.codex-plugin/plugin.json` | Verified contract |
+| **GPT Desktop** | Codex Desktop (Local) | `request_user_input` / plain-text | Native read/search/shell + subagents | `~/.codex/skills/deep-interview` (`--agent gpt-desktop` / `codex-desktop`) | Verified contract |
+| **GPT Desktop** | ChatGPT Desktop (Skills Sidebar) | Concise plain-text options & probes | Work with Apps / MCP / built-in web search | Upload `skills/deep-interview` folder/zip via Skills sidebar | Verified contract |
 
 ---
 
@@ -112,7 +115,7 @@ Run `node skills/deep-interview/scripts/di.mjs validate-report --file <report.ht
 
 ## 5. Escalation Criterion (Phase 2 Split)
 
-If live usage across Claude Code, Antigravity, or OpenCode2 consistently exhibits **two or more weak axes** (either in Socratic interview pressure or in deep-investigation HTML visualization depth), reopen a Phase 2 multi-role split separating:
+If live usage across Claude Code, Antigravity / Gemini Desktop, OpenCode2 / OpenCode Desktop, Codex, or GPT Desktop consistently exhibits **two or more weak axes** (either in Socratic interview pressure or in deep-investigation HTML visualization depth), reopen a Phase 2 multi-role split separating:
 1. **Interviewer** (strictly Socratic questioning & pressure)
 2. **Investigator / Crystallizer** (read-only deep codebase/web verification & spec synthesis)
 3. **Report Visualizer** (mobile-first animated SVG HTML generation & validation)

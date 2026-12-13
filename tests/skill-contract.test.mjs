@@ -67,13 +67,16 @@ describe('deep-interview standalone skill contract', () => {
     assert.match(reportBlueprint, /at least 3 bespoke interactive animated SVG diagrams/i);
   });
 
-  it('covers Claude Code, Antigravity, and OpenCode2 across both CLI and GUI surfaces', () => {
+  it('covers Claude Code, Antigravity / Gemini Desktop, OpenCode2 / Desktop, Codex, and GPT Desktop surfaces', () => {
     assert.match(platformAdapters, /AskUserQuestion/);
     assert.match(platformAdapters, /ask_question/);
     assert.match(platformAdapters, /Native `question` tool/i);
+    assert.match(platformAdapters, /request_user_input/);
     assert.match(platformAdapters, /Claude Code.*CLI.*Desktop/i);
-    assert.match(platformAdapters, /Antigravity.*CLI.*IDE/i);
-    assert.match(platformAdapters, /OpenCode2.*CLI.*Web.*IDE/i);
+    assert.match(platformAdapters, /Antigravity.*Gemini Desktop/i);
+    assert.match(platformAdapters, /OpenCode2.*CLI.*Desktop.*Web.*IDE/i);
+    assert.match(platformAdapters, /Codex CLI.*Codex Desktop/i);
+    assert.match(platformAdapters, /ChatGPT Desktop.*GPT Desktop/i);
   });
 
   it('has ZERO OMX runtime or workflow leakage inside skill, scripts, templates, and references', () => {
@@ -86,6 +89,7 @@ describe('deep-interview standalone skill contract', () => {
       ['report-shell.html', reportShell],
       ['di.mjs', read('skills/deep-interview/scripts/di.mjs')],
       ['install.mjs', read('scripts/install.mjs')],
+      ['.codex-plugin/plugin.json', read('.codex-plugin/plugin.json')],
     ];
 
     const forbiddenPatterns = [
@@ -120,14 +124,18 @@ describe('deep-interview standalone skill contract', () => {
     const agyPlugin = JSON.parse(read('plugin.json'));
     const claudePlugin = JSON.parse(read('.claude-plugin/plugin.json'));
     const claudeMarket = JSON.parse(read('.claude-plugin/marketplace.json'));
+    const codexPlugin = JSON.parse(read('.codex-plugin/plugin.json'));
     const opencodeCfg = JSON.parse(read('opencode.json'));
 
     assert.equal(pkg.type, 'module');
+    assert.ok(pkg.files.includes('.codex-plugin/'));
     assert.equal(agyPlugin.name, 'deep-interview');
     assert.equal(claudePlugin.name, 'deep-interview');
     assert.equal(claudeMarket.name, 'deep-interview');
     assert.equal(claudeMarket.plugins[0].name, 'deep-interview');
     assert.equal(claudeMarket.plugins[0].source, './');
+    assert.equal(codexPlugin.name, 'deep-interview');
+    assert.equal(codexPlugin.skills, './skills/');
     assert.match(opencodeCfg.$schema, /opencode\.ai/);
 
     assert.ok(existsSync(join(repoRoot, 'INSTALL.md')));

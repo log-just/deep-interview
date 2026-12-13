@@ -18,7 +18,21 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = resolve(__dirname, '..');
 export const SOURCE_SKILL_DIR = join(REPO_ROOT, 'skills', 'deep-interview');
 
-export const SUPPORTED_AGENTS = ['claude', 'antigravity', 'opencode'];
+export const SUPPORTED_AGENTS = ['claude', 'antigravity', 'opencode', 'codex'];
+
+export const AGENT_ALIASES = {
+  'claude-code': 'claude',
+  'gemini-desktop': 'antigravity',
+  'opencode-desktop': 'opencode',
+  'codex-cli': 'codex',
+  'codex-desktop': 'codex',
+  'gpt-desktop': 'codex',
+};
+
+export function normalizeAgentName(agent) {
+  const key = String(agent || '').trim().toLowerCase();
+  return AGENT_ALIASES[key] || key;
+}
 
 export function resolveInstallPath({
   agent,
@@ -32,7 +46,8 @@ export function resolveInstallPath({
     throw new Error(`Invalid --scope "${scope}": expected "project" or "global"`);
   }
 
-  switch (agent) {
+  const canonicalAgent = normalizeAgentName(agent);
+  switch (canonicalAgent) {
     case 'claude':
       return scope === 'project'
         ? join(baseTarget, '.claude', 'skills', 'deep-interview')
@@ -45,9 +60,13 @@ export function resolveInstallPath({
       return scope === 'project'
         ? join(baseTarget, '.opencode', 'skills', 'deep-interview')
         : join(baseHome, '.config', 'opencode', 'skills', 'deep-interview');
+    case 'codex':
+      return scope === 'project'
+        ? join(baseTarget, '.codex', 'skills', 'deep-interview')
+        : join(baseHome, '.codex', 'skills', 'deep-interview');
     default:
       throw new Error(
-        `Invalid --agent "${agent}": expected one of ${SUPPORTED_AGENTS.join(', ')}, all`,
+        `Invalid --agent "${agent}": expected one of ${SUPPORTED_AGENTS.join(', ')}, all (aliases: ${Object.keys(AGENT_ALIASES).join(', ')})`,
       );
   }
 }
@@ -109,15 +128,19 @@ export function runInstall({
   const agents =
     agent === 'all'
       ? SUPPORTED_AGENTS
-      : agent
-          .split(',')
-          .map((a) => a.trim().toLowerCase())
-          .filter(Boolean);
+      : [
+          ...new Set(
+            agent
+              .split(',')
+              .map((a) => normalizeAgentName(a))
+              .filter(Boolean),
+          ),
+        ];
 
   for (const a of agents) {
     if (!SUPPORTED_AGENTS.includes(a)) {
       throw new Error(
-        `Invalid --agent "${a}": expected one of ${SUPPORTED_AGENTS.join(', ')}, all`,
+        `Invalid --agent "${a}": expected one of ${SUPPORTED_AGENTS.join(', ')}, all (aliases: ${Object.keys(AGENT_ALIASES).join(', ')})`,
       );
     }
   }
@@ -237,7 +260,15 @@ if (isMain) {
         'deep-interview cross-platform skill installer',
         '',
         'Usage:',
-        '  node scripts/install.mjs [--agent claude|antigravity|opencode|all] [--scope project|global] [--target <dir>] [--check] [--uninstall] [--dry-run]',
+        '  node scripts/install.mjs [--agent claude|antigravity|opencode|codex|all] [--scope project|global] [--target <dir>] [--check] [--uninstall] [--dry-run]',
+        '',
+        'Aliases:',
+        '  claude-code      -> claude',
+        '  gemini-desktop   -> antigravity',
+        '  opencode-desktop -> opencode',
+        '  codex-cli        -> codex',
+        '  codex-desktop    -> codex',
+        '  gpt-desktop      -> codex (Codex Desktop local path; see INSTALL.md for ChatGPT Desktop bundle upload)',
       ].join('\n') + '\n',
     );
     process.exit(0);

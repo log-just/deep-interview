@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, it } from 'node:test';
-import { resolveInstallPath, runInstall } from '../scripts/install.mjs';
+import { normalizeAgentName, resolveInstallPath, runInstall } from '../scripts/install.mjs';
 
 const tempDirs = [];
 function makeTempDir(prefix = 'di-install-') {
@@ -18,18 +18,20 @@ afterEach(() => {
   }
 });
 
-describe('cross-platform installer (Claude Code / Antigravity / OpenCode2)', () => {
-  it('installs, verifies, reinstalls idempotently, and uninstalls for project scope across all 3 agents', () => {
+describe('cross-platform installer (Claude Code / Antigravity & Gemini Desktop / OpenCode2 & Desktop / Codex & GPT Desktop)', () => {
+  it('installs, verifies, reinstalls idempotently, and uninstalls for project scope across all 4 canonical agents', () => {
     const targetDir = makeTempDir('proj-');
     const homeDir = makeTempDir('home-');
 
     const dry = runInstall({ agent: 'all', scope: 'project', targetDir, homeDir, dryRun: true });
     assert.equal(dry.ok, true);
-    assert.equal(dry.results.length, 3);
+    assert.equal(dry.results.length, 4);
     assert.equal(existsSync(join(targetDir, '.claude', 'skills', 'deep-interview')), false);
+    assert.equal(existsSync(join(targetDir, '.codex', 'skills', 'deep-interview')), false);
 
     const installed = runInstall({ agent: 'all', scope: 'project', targetDir, homeDir });
     assert.equal(installed.ok, true);
+    assert.equal(installed.results.length, 4);
     for (const r of installed.results) {
       assert.equal(r.verified, true);
       assert.ok(existsSync(join(r.path, 'SKILL.md')));
@@ -39,6 +41,10 @@ describe('cross-platform installer (Claude Code / Antigravity / OpenCode2)', () 
       assert.equal(meta.name, 'deep-interview');
       assert.equal(meta.scope, 'project');
     }
+
+    // Codex and Antigravity project paths remain isolated
+    assert.ok(existsSync(join(targetDir, '.agents', 'skills', 'deep-interview', 'SKILL.md')));
+    assert.ok(existsSync(join(targetDir, '.codex', 'skills', 'deep-interview', 'SKILL.md')));
 
     // Check command succeeds
     const checked = runInstall({ agent: 'all', scope: 'project', targetDir, homeDir, check: true });
@@ -54,9 +60,10 @@ describe('cross-platform installer (Claude Code / Antigravity / OpenCode2)', () 
     assert.equal(existsSync(join(targetDir, '.claude', 'skills', 'deep-interview')), false);
     assert.equal(existsSync(join(targetDir, '.agents', 'skills', 'deep-interview')), false);
     assert.equal(existsSync(join(targetDir, '.opencode', 'skills', 'deep-interview')), false);
+    assert.equal(existsSync(join(targetDir, '.codex', 'skills', 'deep-interview')), false);
   });
 
-  it('maps global paths accurately for Claude, Antigravity, and OpenCode2', () => {
+  it('maps global paths accurately for Claude, Antigravity, OpenCode2, and Codex', () => {
     const targetDir = makeTempDir('proj-g-');
     const homeDir = makeTempDir('home-g-');
 
@@ -72,10 +79,52 @@ describe('cross-platform installer (Claude Code / Antigravity / OpenCode2)', () 
       resolveInstallPath({ agent: 'opencode', scope: 'global', targetDir, homeDir }),
       join(homeDir, '.config', 'opencode', 'skills', 'deep-interview'),
     );
+    assert.equal(
+      resolveInstallPath({ agent: 'codex', scope: 'global', targetDir, homeDir }),
+      join(homeDir, '.codex', 'skills', 'deep-interview'),
+    );
 
     const res = runInstall({ agent: 'all', scope: 'global', targetDir, homeDir });
     assert.equal(res.ok, true);
     const check = runInstall({ agent: 'all', scope: 'global', targetDir, homeDir, check: true });
     assert.equal(check.ok, true);
+  });
+
+  it('resolves desktop and CLI aliases without duplicating install targets', () => {
+    const targetDir = makeTempDir('proj-alias-');
+    const homeDir = makeTempDir('home-alias-');
+
+    assert.equal(normalizeAgentName('gemini-desktop'), 'antigravity');
+    assert.equal(normalizeAgentName('opencode-desktop'), 'opencode');
+    assert.equal(normalizeAgentName('codex-cli'), 'codex');
+    assert.equal(normalizeAgentName('codex-desktop'), 'codex');
+    assert.equal(normalizeAgentName('gpt-desktop'), 'codex');
+
+    assert.equal(
+      resolveInstallPath({ agent: 'gemini-desktop', scope: 'global', targetDir, homeDir }),
+      join(homeDir, '.gemini', 'config', 'skills', 'deep-interview'),
+    );
+    assert.equal(
+      resolveInstallPath({ agent: 'opencode-desktop', scope: 'project', targetDir, homeDir }),
+      join(targetDir, '.opencode', 'skills', 'deep-interview'),
+    );
+    assert.equal(
+      resolveInstallPath({ agent: 'gpt-desktop', scope: 'global', targetDir, homeDir }),
+      join(homeDir, '.codex', 'skills', 'deep-interview'),
+    );
+
+    // Comma-separated aliases mapping to the same canonical target deduplicate cleanly
+    const deduped = runInstall({
+      agent: 'codex,codex-desktop,gpt-desktop,gemini-desktop,opencode-desktop',
+      scope: 'project',
+      targetDir,
+      homeDir,
+    });
+    assert.equal(deduped.ok, true);
+    assert.equal(deduped.results.length, 3);
+    assert.deepEqual(
+      deduped.results.map((r) => r.agent),
+      ['codex', 'antigravity', 'opencode'],
+    );
   });
 });
