@@ -60,8 +60,10 @@ describe('deep-interview standalone skill contract', () => {
   it('documents Phase 5 Deep Investigation to mobile-first animated HTML report as recommended default', () => {
     assert.match(skillMd, /Deep Investigation → Single Animated HTML Report/i);
     assert.match(skillMd, /\.deep-interview\/reports\/deep-interview-\{slug\}\.html/);
-    assert.match(skillMd, /di\.mjs validate-report/);
+    assert.match(skillMd, /di\.mjs validate-report --strict/);
+    assert.match(skillMd, /followup_guard_triggered/);
     assert.match(skillMd, /Residual-Risk Rule/i);
+    assert.match(reportBlueprint, /di\.mjs validate-report --strict/);
     assert.match(reportBlueprint, /prefers-reduced-motion/i);
     assert.match(reportBlueprint, /word-break:\s*keep-all/i);
     assert.match(reportBlueprint, /at least 3 bespoke interactive animated SVG diagrams/i);

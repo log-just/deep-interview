@@ -205,7 +205,24 @@ function pickWeakestDimension(type, scores) {
   return Object.keys(weights).sort((a, b) => (scores[a] ?? 0) - (scores[b] ?? 0))[0];
 }
 
+function countConsecutiveSameDimFollowups(rounds) {
+  let consecutiveSameDimFollowups = 0;
+  let maxSameDimStreak = rounds.length > 0 ? 1 : 0;
+  let currentStreak = rounds.length > 0 ? 1 : 0;
+  for (let i = 1; i < rounds.length; i += 1) {
+    if (rounds[i].target_dimension === rounds[i - 1].target_dimension) {
+      consecutiveSameDimFollowups += 1;
+      currentStreak += 1;
+      if (currentStreak > maxSameDimStreak) maxSameDimStreak = currentStreak;
+    } else {
+      currentStreak = 1;
+    }
+  }
+  return { consecutiveSameDimFollowups, maxSameDimStreak };
+}
+
 export function evaluateSession(state) {
+  const rounds = Array.isArray(state.rounds) ? state.rounds : [];
   const gates = state.gates || {};
   const unmetGates = [];
   if (!gates.non_goals_explicit) unmetGates.push('non_goals');
@@ -219,7 +236,7 @@ export function evaluateSession(state) {
   const midpointRound = Math.ceil(state.max_rounds / 2);
   const midpointWarning = state.user_round_count >= midpointRound && !hardCapReached;
 
-  const recentRounds = (state.rounds || []).slice(-3);
+  const recentRounds = rounds.slice(-3);
   let stallDetected = false;
   if (recentRounds.length === 3) {
     const values = recentRounds.map((r) => r.ambiguity);
@@ -228,6 +245,15 @@ export function evaluateSession(state) {
       stallDetected = true;
     }
   }
+
+  const { consecutiveSameDimFollowups } = countConsecutiveSameDimFollowups(rounds);
+  const followupGuardTriggered =
+    rounds.length >= 2 &&
+    consecutiveSameDimFollowups === 0 &&
+    !gates.pressure_pass_complete;
+  const recommendedFollowupDimension = followupGuardTriggered
+    ? rounds[rounds.length - 1].target_dimension || state.weakest_dimension || 'intent'
+    : null;
 
   const rhythmGuardTriggered = (state.consecutive_non_user_count || 0) >= 3;
   const earlyExitAllowed =
@@ -263,6 +289,9 @@ export function evaluateSession(state) {
     stall_detected: stallDetected,
     rhythm_guard_triggered: rhythmGuardTriggered,
     consecutive_non_user_count: state.consecutive_non_user_count || 0,
+    consecutive_same_dim_followups: consecutiveSameDimFollowups,
+    followup_guard_triggered: followupGuardTriggered,
+    recommended_followup_dimension: recommendedFollowupDimension,
     unmet_gates: unmetGates,
     weakest_dimension: state.weakest_dimension || 'intent',
     recommended_action: recommendedAction,
@@ -567,12 +596,57 @@ export function closeSession({
   return { state_path: statePath, state };
 }
 
-export function validateReportFile(filePath) {
+function inspectHtmlDepth(html) {
+  const placeholderMatches = html.match(/\{\{[A-Z0-9_]+\}\}/g) || [];
+  const templatePlaceholdersRemaining = placeholderMatches.length;
+  const hasTapInspectOrStepper =
+    /(?:data-step|data-node|data-layer|aria-pressed|addEventListener\(['"]click)/i.test(html) &&
+    /(?:Prev|Next|Play|Pause|이전|다음|재생)/i.test(html);
+  const hasEvidenceTags = /\[from-code\]|\[from-research\]|\[from-user\]/.test(html);
+  const hasKeepAll = /word-break\s*:\s*keep-all/i.test(html);
+  const hasOverflowX = /overflow-x/i.test(html);
+  const hasTapTargets = /44px/i.test(html);
+
+  const depthErrors = [];
+  if (templatePlaceholdersRemaining > 0) {
+    depthErrors.push(
+      `Found ${templatePlaceholdersRemaining} unreplaced template placeholder(s): ${placeholderMatches.slice(0, 5).join(', ')}.`,
+    );
+  }
+  if (!hasTapInspectOrStepper) {
+    depthErrors.push('Missing interactive SVG stepper/filter/tap-to-inspect controls.');
+  }
+  if (!hasEvidenceTags) {
+    depthErrors.push('Missing evidence traceability tags ([from-code], [from-research], [from-user]).');
+  }
+  if (!hasKeepAll) {
+    depthErrors.push('Missing word-break: keep-all for CJK mobile readability.');
+  }
+  if (!hasOverflowX) {
+    depthErrors.push('Missing explicit overflow-x handling to guard against mobile horizontal scroll leaks.');
+  }
+  if (!hasTapTargets) {
+    depthErrors.push('Missing >= 44px mobile touch-target sizing.');
+  }
+
+  return {
+    templatePlaceholdersRemaining,
+    hasTapInspectOrStepper,
+    hasEvidenceTags,
+    hasKeepAll,
+    hasOverflowX,
+    hasTapTargets,
+    depthErrors,
+  };
+}
+
+export function validateReportFile(filePath, { strict = false } = {}) {
   const absPath = resolve(filePath);
   if (!existsSync(absPath)) {
     return {
       valid: false,
       file: absPath,
+      strict: Boolean(strict),
       errors: [`Report file not found: ${absPath}`],
       warnings: [],
       metrics: null,
@@ -631,8 +705,8 @@ export function validateReportFile(filePath) {
 
   const svgMatches = html.match(/<svg\b[\s\S]*?<\/svg>/gi) || [];
   const svgCount = svgMatches.length;
-  if (svgCount < 2) {
-    errors.push(`Expected at least 2 inline <svg> diagrams, found ${svgCount}.`);
+  if (svgCount < 3) {
+    errors.push(`Expected at least 3 inline <svg> diagrams, found ${svgCount}.`);
   }
 
   const hasAnimation =
@@ -650,24 +724,250 @@ export function validateReportFile(filePath) {
     errors.push('Missing interactive diagram controls (expected interactive <button> controls backed by inline <script>).');
   }
 
-  if (!/word-break\s*:\s*keep-all/i.test(html)) {
-    warnings.push('Consider adding word-break: keep-all for optimal Korean/CJK mobile readability.');
-  }
-  if (!/overflow-x/i.test(html)) {
-    warnings.push('Consider explicit overflow-x handling to guard against mobile horizontal scroll leaks.');
+  const depth = inspectHtmlDepth(html);
+  if (strict) {
+    errors.push(...depth.depthErrors);
+  } else {
+    if (!depth.hasKeepAll) {
+      warnings.push('Consider adding word-break: keep-all for optimal Korean/CJK mobile readability.');
+    }
+    if (!depth.hasOverflowX) {
+      warnings.push('Consider explicit overflow-x handling to guard against mobile horizontal scroll leaks.');
+    }
   }
 
   return {
     valid: errors.length === 0,
     file: absPath,
+    strict: Boolean(strict),
     errors,
     warnings,
     metrics: {
       bytes: Buffer.byteLength(html, 'utf-8'),
       svgCount,
       interactiveButtons: buttonMatches.length,
+      templatePlaceholdersRemaining: depth.templatePlaceholdersRemaining,
       externalUrls,
     },
+  };
+}
+
+function resolveMaybeRelative(cwd, p) {
+  if (!p) return null;
+  return resolve(cwd, p);
+}
+
+function hasNonPlaceholderSection(markdown, headingPattern) {
+  const rx = new RegExp(`^##\\s+${headingPattern}[^\\n]*\\n([\\s\\S]*?)(?=\\n##\\s+|(?![\\s\\S]))`, 'im');
+  const match = markdown.match(rx);
+  if (!match) return false;
+  const body = match[1]
+    .replace(/\|[-:\s|]+\|/g, '')
+    .replace(/[-*`|>\s]/g, '')
+    .replace(/\.\.\./g, '')
+    .trim();
+  return body.length >= 12;
+}
+
+export function auditSession({
+  cwd = process.cwd(),
+  id = 'latest',
+  specPath,
+  transcriptPath,
+  reportPath,
+} = {}) {
+  const { statePath, state } = readState(cwd, id);
+  const rounds = Array.isArray(state.rounds) ? state.rounds : [];
+  const gates = state.gates || {};
+
+  const resolvedSpec = resolveMaybeRelative(cwd, specPath || state.paths?.spec);
+  const resolvedTranscript = resolveMaybeRelative(cwd, transcriptPath || state.paths?.transcript);
+  const resolvedReport = resolveMaybeRelative(cwd, reportPath || state.paths?.report);
+
+  const specText = resolvedSpec && existsSync(resolvedSpec) ? readFileSync(resolvedSpec, 'utf-8') : null;
+  const transcriptText =
+    resolvedTranscript && existsSync(resolvedTranscript)
+      ? readFileSync(resolvedTranscript, 'utf-8')
+      : null;
+
+  // Axis 1: Question count pressure
+  const minExpectedRounds = state.profile === 'quick' ? 3 : 4;
+  const qCountFindings = [];
+  if (state.user_round_count < minExpectedRounds) {
+    qCountFindings.push(
+      `Only ${state.user_round_count} user-facing round(s) recorded (expected >= ${minExpectedRounds} for ${state.profile} profile).`,
+    );
+  }
+  if (
+    state.current_ambiguity <= state.threshold &&
+    state.user_round_count < minExpectedRounds &&
+    state.current_phase !== 'aborted'
+  ) {
+    qCountFindings.push(
+      `Ambiguity reached ${Math.round(state.current_ambiguity * 100)}% before Round ${minExpectedRounds} (premature convergence risk).`,
+    );
+  }
+  const questionCountAxis = {
+    status: qCountFindings.length === 0 ? 'pass' : 'weak',
+    metrics: {
+      user_round_count: state.user_round_count,
+      min_expected_rounds: minExpectedRounds,
+      current_ambiguity: state.current_ambiguity,
+    },
+    findings: qCountFindings,
+  };
+
+  // Axis 2: Depth pressure (evidence, tradeoff, root-cause, boundaries)
+  const depthFindings = [];
+  const depthSignalRx =
+    /why|evidence|example|counterexample|tradeoff|boundary|non-goal|defer|reject|root cause|근거|예시|트레이드오프|경계|비목표|제외|원인|증거/i;
+  const roundsWithDepthSignals = rounds.filter(
+    (r) => depthSignalRx.test(`${r.question || ''} ${r.notes || ''}`) || Boolean(r.challenge_mode),
+  ).length;
+  if (rounds.length > 0 && roundsWithDepthSignals < Math.min(2, rounds.length)) {
+    depthFindings.push(
+      `Only ${roundsWithDepthSignals}/${rounds.length} round(s) show explicit evidence, tradeoff, boundary, or root-cause probing.`,
+    );
+  }
+  if (!gates.non_goals_explicit) depthFindings.push('Readiness gate non_goals_explicit is false.');
+  if (!gates.decision_boundaries_explicit) {
+    depthFindings.push('Readiness gate decision_boundaries_explicit is false.');
+  }
+  if (specText) {
+    if (!hasNonPlaceholderSection(specText, 'Out-of-Scope')) {
+      depthFindings.push('Spec Out-of-Scope / Non-Goals section is missing or placeholder-only.');
+    }
+    if (!hasNonPlaceholderSection(specText, 'Decision Boundaries')) {
+      depthFindings.push('Spec Decision Boundaries section is missing or placeholder-only.');
+    }
+    if (!hasNonPlaceholderSection(specText, 'Pressure-Pass Findings')) {
+      depthFindings.push('Spec Pressure-Pass Findings section is missing or placeholder-only.');
+    }
+  }
+  const depthAxis = {
+    status: depthFindings.length === 0 ? 'pass' : 'weak',
+    metrics: {
+      rounds_with_depth_signals: roundsWithDepthSignals,
+      total_rounds: rounds.length,
+      non_goals_explicit: Boolean(gates.non_goals_explicit),
+      decision_boundaries_explicit: Boolean(gates.decision_boundaries_explicit),
+    },
+    findings: depthFindings,
+  };
+
+  // Axis 3: Assumption probing
+  const assumptionFindings = [];
+  const assumptionSignalRx = /assum|가정|전제|contrarian|belief|믿음/i;
+  const hasContrarianOrAssumptionRound = rounds.some(
+    (r) =>
+      r.challenge_mode === 'contrarian' ||
+      assumptionSignalRx.test(`${r.question || ''} ${r.notes || ''}`),
+  );
+  if (!gates.assumption_probed) {
+    assumptionFindings.push('Readiness gate assumption_probed is false.');
+  }
+  if (!hasContrarianOrAssumptionRound) {
+    assumptionFindings.push(
+      'No contrarian challenge mode or explicit assumption probe detected in round records.',
+    );
+  }
+  if (specText && !hasNonPlaceholderSection(specText, 'Assumptions Exposed')) {
+    assumptionFindings.push('Spec Assumptions Exposed & Resolutions section is missing or placeholder-only.');
+  }
+  const assumptionAxis = {
+    status: assumptionFindings.length === 0 ? 'pass' : 'weak',
+    metrics: {
+      assumption_probed_gate: Boolean(gates.assumption_probed),
+      challenge_modes_used: state.challenge_modes_used || [],
+      assumption_round_detected: hasContrarianOrAssumptionRound,
+    },
+    findings: assumptionFindings,
+  };
+
+  // Axis 4: Follow-up pressure (stay on seam vs 1-round-per-dimension rotation)
+  const followupFindings = [];
+  const { consecutiveSameDimFollowups, maxSameDimStreak } =
+    countConsecutiveSameDimFollowups(rounds);
+  if (!gates.pressure_pass_complete) {
+    followupFindings.push('Readiness gate pressure_pass_complete is false.');
+  }
+  if (rounds.length >= 3 && consecutiveSameDimFollowups === 0) {
+    followupFindings.push(
+      'Zero consecutive same-dimension follow-ups detected (pure dimension rotation without staying on an unresolved seam).',
+    );
+  }
+  const followupAxis = {
+    status: followupFindings.length === 0 ? 'pass' : 'weak',
+    metrics: {
+      consecutive_same_dim_followups: consecutiveSameDimFollowups,
+      max_same_dim_streak: maxSameDimStreak,
+      dimension_sequence: rounds.map((r) => r.target_dimension),
+      pressure_pass_complete: Boolean(gates.pressure_pass_complete),
+    },
+    findings: followupFindings,
+  };
+
+  // Axis 5: Phase 5 HTML visualization depth
+  const htmlFindings = [];
+  let reportValidation = null;
+
+  if (!resolvedReport || !existsSync(resolvedReport)) {
+    htmlFindings.push(
+      `HTML report not found (${resolvedReport || 'no report path recorded'}).`,
+    );
+  } else {
+    reportValidation = validateReportFile(resolvedReport, { strict: true });
+    if (!reportValidation.valid) {
+      htmlFindings.push(...reportValidation.errors);
+    }
+  }
+  const depthInfo =
+    resolvedReport && existsSync(resolvedReport)
+      ? inspectHtmlDepth(readFileSync(resolvedReport, 'utf-8'))
+      : null;
+  const htmlAxis = {
+    status: htmlFindings.length === 0 ? 'pass' : 'weak',
+    metrics: {
+      report_exists: Boolean(resolvedReport && existsSync(resolvedReport)),
+      svg_count: reportValidation?.metrics?.svgCount ?? 0,
+      interactive_buttons: reportValidation?.metrics?.interactiveButtons ?? 0,
+      template_placeholders_remaining: depthInfo?.templatePlaceholdersRemaining ?? 0,
+      has_tap_inspect_or_stepper: depthInfo?.hasTapInspectOrStepper ?? false,
+      has_evidence_tags: depthInfo?.hasEvidenceTags ?? false,
+    },
+    findings: htmlFindings,
+  };
+
+  const axes = {
+    question_count_pressure: questionCountAxis,
+    depth_pressure: depthAxis,
+    assumption_probing: assumptionAxis,
+    followup_pressure: followupAxis,
+    html_visualization_depth: htmlAxis,
+  };
+
+  const weakAxes = Object.entries(axes)
+    .filter(([, result]) => result.status !== 'pass')
+    .map(([name]) => name);
+
+  return {
+    state_path: statePath,
+    interview_id: state.interview_id,
+    slug: state.slug,
+    profile: state.profile,
+    type: state.type,
+    current_phase: state.current_phase,
+    artifacts: {
+      spec_present: Boolean(specText),
+      transcript_present: Boolean(transcriptText),
+      report_present: Boolean(resolvedReport && existsSync(resolvedReport)),
+    },
+    axes,
+    weak_axes: weakAxes,
+    weak_axis_count: weakAxes.length,
+    escalation_triggered: weakAxes.length >= 2,
+    verdict:
+      weakAxes.length >= 2 ? 'phase2_split_recommended' : 'single_skill_sufficient',
   };
 }
 
@@ -721,7 +1021,8 @@ function runCli(argv = process.argv.slice(2)) {
         '  record-fact     [--id <id|latest>] --source from-code-auto|from-code|from-research --summary <text> [--evidence <text>] [--cwd <dir>]',
         '  record-round    [--id <id|latest>] --input <json> [--cwd <dir>]',
         '  status          [--id <id|latest>] [--cwd <dir>]',
-        '  validate-report --file <html-path>',
+        '  validate-report --file <html-path> [--strict]',
+        '  audit           [--id <id|latest>] [--spec-path <p>] [--transcript-path <p>] [--report-path <p>] [--fail-on-escalation] [--cwd <dir>]',
         '  close           [--id <id|latest>] --outcome crystallized|early_exit|hard_cap|aborted|blocked [--spec-path <p>] [--transcript-path <p>] [--report-path <p>] [--residual-risk <text>] [--cwd <dir>]',
       ].join('\n') + '\n',
     );
@@ -803,9 +1104,24 @@ function runCli(argv = process.argv.slice(2)) {
     case 'validate-report': {
       const file = typeof flags.file === 'string' ? flags.file : positional[1];
       if (!file) throw new Error('Missing required --file <html-path>');
-      const result = validateReportFile(file);
+      const result = validateReportFile(file, { strict: Boolean(flags.strict) });
       process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
       return result.valid ? 0 : 1;
+    }
+    case 'audit': {
+      const result = auditSession({
+        cwd,
+        id: typeof flags.id === 'string' ? flags.id : 'latest',
+        specPath: typeof flags['spec-path'] === 'string' ? flags['spec-path'] : undefined,
+        transcriptPath:
+          typeof flags['transcript-path'] === 'string' ? flags['transcript-path'] : undefined,
+        reportPath: typeof flags['report-path'] === 'string' ? flags['report-path'] : undefined,
+      });
+      process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+      if (flags['fail-on-escalation'] && result.escalation_triggered) {
+        return 1;
+      }
+      return 0;
     }
     case 'close': {
       const result = closeSession({

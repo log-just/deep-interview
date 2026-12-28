@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { readFileSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
+  auditSession,
   closeSession,
   computeAmbiguity,
   initSession,
@@ -297,5 +298,196 @@ describe('di.mjs validate-report gate', () => {
     assert.ok(res.errors.some((e) => /inline <svg>/i.test(e)));
     assert.ok(res.errors.some((e) => /animation/i.test(e)));
     assert.ok(res.errors.some((e) => /prefers-reduced-motion/i.test(e)));
+    assert.ok(res.errors.some((e) => /at least 3 inline <svg>/i.test(e)));
+  });
+
+  it('enforces --strict placeholder, interactive control, and evidence checks while keeping report-shell.html valid in default mode', () => {
+    const strictShell = validateReportFile(reportShellPath, { strict: true });
+    assert.equal(strictShell.valid, false);
+    assert.ok(strictShell.errors.some((e) => /template placeholder/i.test(e)));
+
+    const dir = makeTempDir('di-strict-html-');
+    const renderedPath = join(dir, 'rendered.html');
+    const rendered = readFileSync(reportShellPath, 'utf-8').replace(/\{\{[A-Z0-9_]+\}\}/g, 'Verified');
+    writeFileSync(renderedPath, rendered);
+    const strictRendered = validateReportFile(renderedPath, { strict: true });
+    assert.equal(strictRendered.valid, true, `Expected valid strict report: ${strictRendered.errors.join('; ')}`);
+  });
+});
+
+describe('di.mjs audit 5-axis evaluator', () => {
+  it('passes strong sessions with >=4 rounds, follow-up continuity, assumption probing, and 3-SVG HTML report', () => {
+    const cwd = makeTempDir('di-audit-strong-');
+    const homeDir = makeTempDir('di-audit-strong-home-');
+    initSession({ cwd, homeDir, idea: 'Task CLI', type: 'greenfield', profile: 'standard' });
+
+    const baseScores = { intent: 0.4, outcome: 0.3, scope: 0.3, constraints: 0.2, success: 0.2 };
+    recordRound({
+      cwd,
+      payload: {
+        target_dimension: 'intent',
+        question: 'Why does the current workflow fail and what concrete evidence triggered this?',
+        answer: 'Ad-hoc tasks vanish across repos.',
+        scores: { ...baseScores, intent: 0.7 },
+        notes: 'Demand concrete workflow failure signal.',
+      },
+    });
+    recordRound({
+      cwd,
+      payload: {
+        target_dimension: 'intent',
+        challenge_mode: 'contrarian',
+        question: 'What hidden assumption makes a CLI better than calendar reminders?',
+        answer: 'Needs git repo local context in under 1 second.',
+        scores: { ...baseScores, intent: 0.85, outcome: 0.6 },
+        gates: { assumption_probed: true },
+        notes: 'Tested assumption on CLI vs reminders.',
+      },
+    });
+    recordRound({
+      cwd,
+      payload: {
+        target_dimension: 'scope',
+        question: 'What explicit non-goals and tradeoff will you defer out of v1?',
+        answer: 'No sync, no GUI, no multi-user.',
+        scores: { intent: 0.9, outcome: 0.8, scope: 0.85, constraints: 0.6, success: 0.5 },
+        gates: { non_goals_explicit: true },
+        notes: 'Forced boundary and non-goal tradeoff.',
+      },
+    });
+    recordRound({
+      cwd,
+      payload: {
+        target_dimension: 'constraints',
+        question: 'Revisit your earlier speed claim: what decision boundary governs storage changes?',
+        answer: 'Ask before changing DB schema; local JSON is autonomous.',
+        scores: { intent: 0.9, outcome: 0.85, scope: 0.9, constraints: 0.85, success: 0.8 },
+        gates: {
+          decision_boundaries_explicit: true,
+          pressure_pass_complete: true,
+          closure_audit_passed: true,
+        },
+        notes: 'Pressure pass on earlier latency claim.',
+      },
+    });
+
+    const specRel = '.deep-interview/specs/deep-interview-task-cli.md';
+    const reportRel = '.deep-interview/reports/deep-interview-task-cli.html';
+    writeFileSync(
+      join(cwd, specRel),
+      [
+        '# Specification: Task CLI',
+        '## Out-of-Scope / Non-Goals',
+        '- No cloud sync or GUI in v1.',
+        '## Decision Boundaries',
+        '- Autonomous: local JSON format. Approval: external storage.',
+        '## Assumptions Exposed & Resolutions',
+        '| Assumption | Challenge | Resolution |',
+        '|---|---|---|',
+        '| CLI beats reminders | Contrarian | Verified sub-second repo capture need |',
+        '## Pressure-Pass Findings',
+        '- Revisited sub-second claim and bound storage tradeoffs.',
+      ].join('\n'),
+    );
+
+    const renderedShell = readFileSync(reportShellPath, 'utf-8').replace(/\{\{[A-Z0-9_]+\}\}/g, 'Verified');
+    writeFileSync(join(cwd, reportRel), renderedShell);
+    closeSession({ cwd, outcome: 'crystallized', specPath: specRel, reportPath: reportRel });
+
+    const audit = auditSession({ cwd });
+    assert.equal(audit.weak_axis_count, 0, `Unexpected weak axes: ${JSON.stringify(audit.axes)}`);
+    assert.equal(audit.escalation_triggered, false);
+    assert.equal(audit.verdict, 'single_skill_sufficient');
+
+    const cliOut = execFileSync(process.execPath, [diScript, 'audit', '--cwd', cwd], {
+      encoding: 'utf-8',
+    });
+    assert.equal(JSON.parse(cliOut).escalation_triggered, false);
+  });
+
+  it('flags >=2 weak axes and triggers Phase 2 escalation on shallow, unprobed, or missing-report sessions', () => {
+    const cwd = makeTempDir('di-audit-weak-');
+    const homeDir = makeTempDir('di-audit-weak-home-');
+    initSession({ cwd, homeDir, idea: 'Quick app', type: 'greenfield', profile: 'standard' });
+
+    recordRound({
+      cwd,
+      payload: {
+        target_dimension: 'intent',
+        question: 'What do you want?',
+        answer: 'An app.',
+        scores: { intent: 0.85, outcome: 0.85, scope: 0.85, constraints: 0.8, success: 0.8 },
+        gates: { non_goals_explicit: true, decision_boundaries_explicit: true, closure_audit_passed: true },
+      },
+    });
+    recordRound({
+      cwd,
+      payload: {
+        target_dimension: 'outcome',
+        question: 'Looks good?',
+        answer: 'Yes.',
+        scores: { intent: 0.9, outcome: 0.9, scope: 0.9, constraints: 0.85, success: 0.85 },
+      },
+    });
+    closeSession({ cwd, outcome: 'crystallized' });
+
+    const audit = auditSession({ cwd });
+    assert.ok(audit.weak_axis_count >= 2);
+    assert.equal(audit.escalation_triggered, true);
+    assert.equal(audit.verdict, 'phase2_split_recommended');
+    assert.ok(audit.weak_axes.includes('question_count_pressure'));
+    assert.ok(audit.weak_axes.includes('assumption_probing'));
+    assert.ok(audit.weak_axes.includes('html_visualization_depth'));
+
+    assert.throws(
+      () =>
+        execFileSync(process.execPath, [diScript, 'audit', '--cwd', cwd, '--fail-on-escalation'], {
+          encoding: 'utf-8',
+          stdio: 'pipe',
+        }),
+      (err) => err.status === 1,
+    );
+  });
+
+  it('triggers followup_guard_triggered on pure dimension rotation and clears after same-dimension follow-up', () => {
+    const cwd = makeTempDir('di-followup-guard-');
+    const homeDir = makeTempDir('di-followup-home-');
+    initSession({ cwd, homeDir, idea: 'Improve install check', type: 'brownfield', profile: 'standard' });
+
+    const r1 = recordRound({
+      cwd,
+      payload: {
+        target_dimension: 'intent',
+        question: 'Why?',
+        answer: 'Errors unclear.',
+        scores: { intent: 0.7, outcome: 0.4, scope: 0.3, constraints: 0.3, success: 0.2, context: 0.6 },
+      },
+    });
+    assert.equal(r1.evaluation.followup_guard_triggered, false);
+
+    const r2 = recordRound({
+      cwd,
+      payload: {
+        target_dimension: 'scope',
+        question: 'What scope?',
+        answer: 'Just diagnostics.',
+        scores: { intent: 0.85, outcome: 0.55, scope: 0.8, constraints: 0.45, success: 0.3, context: 0.75 },
+      },
+    });
+    assert.equal(r2.evaluation.followup_guard_triggered, true);
+    assert.equal(r2.evaluation.recommended_followup_dimension, 'scope');
+
+    const r3 = recordRound({
+      cwd,
+      payload: {
+        target_dimension: 'scope',
+        question: 'Can you confirm the exact non-goals boundary?',
+        answer: 'No --fix.',
+        scores: { intent: 0.85, outcome: 0.65, scope: 0.85, constraints: 0.6, success: 0.4, context: 0.8 },
+        gates: { non_goals_explicit: true },
+      },
+    });
+    assert.equal(r3.evaluation.consecutive_same_dim_followups, 1);
+    assert.equal(r3.evaluation.followup_guard_triggered, false);
   });
 });

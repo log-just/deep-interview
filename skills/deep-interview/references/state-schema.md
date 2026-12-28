@@ -109,4 +109,4 @@ If `node` (>= 18) is not available on `PATH`:
 2. Read `.deep-interview/config.json` directly if present; otherwise apply default profile settings.
 3. Compute the exact Greenfield or Brownfield ambiguity formula manually and show the arithmetic in the progress table.
 4. Maintain the JSON state file at `.deep-interview/state/latest.json` using the schema above so interrupted sessions can still resume.
-5. Before finishing an HTML report in Phase 5, manually verify all checklist items from `references/report-blueprint.md` (single-file integrity, mobile viewport meta, `@media`, `prefers-reduced-motion`, `>= 2` animated inline SVGs, interactive step/node buttons).
+5. Before finishing an HTML report in Phase 5, manually verify all checklist items from `references/report-blueprint.md` (single-file integrity, mobile viewport meta, `@media`, `prefers-reduced-motion`, `>= 3` animated inline SVGs, interactive step/node buttons).

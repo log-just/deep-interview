@@ -86,6 +86,6 @@ Include **at least 3 bespoke interactive animated SVG diagrams** tailored to the
 
 Always run:
 ```bash
-node <skill-dir>/scripts/di.mjs validate-report --file .deep-interview/reports/deep-interview-{slug}.html
+node <skill-dir>/scripts/di.mjs validate-report --strict --file .deep-interview/reports/deep-interview-{slug}.html
 ```
 Fix every reported error before presenting the report to the user.

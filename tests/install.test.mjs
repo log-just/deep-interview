@@ -127,4 +127,20 @@ describe('cross-platform installer (Claude Code / Antigravity & Gemini Desktop /
       ['codex', 'antigravity', 'opencode'],
     );
   });
+
+  it('rejects empty --agent inputs and detects missing spec-template.md / state-schema.md on --check', () => {
+    const targetDir = makeTempDir('proj-err-');
+    const homeDir = makeTempDir('home-err-');
+
+    assert.throws(() => runInstall({ agent: '', scope: 'project', targetDir, homeDir }), /Invalid --agent/);
+    assert.throws(() => runInstall({ agent: ' , ', scope: 'project', targetDir, homeDir }), /Invalid --agent/);
+
+    const installed = runInstall({ agent: 'codex', scope: 'project', targetDir, homeDir });
+    assert.equal(installed.ok, true);
+
+    rmSync(join(targetDir, '.codex', 'skills', 'deep-interview', 'references', 'spec-template.md'));
+    const failedCheck = runInstall({ agent: 'codex', scope: 'project', targetDir, homeDir, check: true });
+    assert.equal(failedCheck.ok, false);
+    assert.ok(failedCheck.results[0].missing.some((p) => p.endsWith('spec-template.md')));
+  });
 });

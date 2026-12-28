@@ -2,7 +2,9 @@
 
 Scope: manual transcript-style validation and HTML report audit for the standalone cross-platform `deep-interview` skill (Claude Code, Antigravity / Gemini Desktop, OpenCode2 / OpenCode Desktop, Codex CLI, and GPT Desktop [Codex Desktop & ChatGPT Desktop]).
 
-This lane complements the automated deterministic tests in `tests/skill-contract.test.mjs`, `tests/di-cli.test.mjs`, and `tests/install.test.mjs`. Because `SKILL.md` is an instruction surface rather than a compiled runtime, this document validates conversational Socratic pressure, platform-neutral surface ergonomics, and the Phase 5 Deep Investigation → Single Animated HTML Report output.
+This lane complements the automated deterministic tests in `tests/skill-contract.test.mjs`, `tests/di-cli.test.mjs`, and `tests/install.test.mjs` as well as the 5-axis session auditor (`node skills/deep-interview/scripts/di.mjs audit`). Because `SKILL.md` is an instruction surface rather than a compiled runtime, this document validates conversational Socratic pressure, platform-neutral surface ergonomics, and the Phase 5 Deep Investigation → Single Animated HTML Report output.
+
+> **Latest Live Evaluation**: See [live-evaluation-report.md](./live-evaluation-report.md) for the recorded Greenfield & Brownfield trial scorecard (`0/5` and `1/5` weak axes → Phase 2 split not triggered).
 
 ---
 

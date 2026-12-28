@@ -86,6 +86,8 @@ export function checkInstallation(destDir) {
     join(destDir, 'scripts', 'di.mjs'),
     join(destDir, 'references', 'platform-adapters.md'),
     join(destDir, 'references', 'report-blueprint.md'),
+    join(destDir, 'references', 'spec-template.md'),
+    join(destDir, 'references', 'state-schema.md'),
     join(destDir, 'templates', 'report-shell.html'),
   ];
   const missing = required.filter((p) => !existsSync(p));
@@ -130,12 +132,18 @@ export function runInstall({
       ? SUPPORTED_AGENTS
       : [
           ...new Set(
-            agent
+            String(agent ?? '')
               .split(',')
               .map((a) => normalizeAgentName(a))
               .filter(Boolean),
           ),
         ];
+
+  if (agents.length === 0) {
+    throw new Error(
+      `Invalid --agent "${agent}": expected one of ${SUPPORTED_AGENTS.join(', ')}, all (aliases: ${Object.keys(AGENT_ALIASES).join(', ')})`,
+    );
+  }
 
   for (const a of agents) {
     if (!SUPPORTED_AGENTS.includes(a)) {

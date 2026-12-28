@@ -49,7 +49,7 @@ Conduct the entire interview, write all artifacts (context snapshot, transcript 
 - **Intent before implementation**: clarify why, desired outcome, scope, non-goals, and decision boundaries before implementation detail.
 - **Weakest-dimension targeting**: after applying stage priority, target the lowest-scoring active clarity dimension.
 - **Every answer is a claim to pressure-test**: before moving on, normally demand evidence or concrete examples, expose a hidden assumption, force a boundary or tradeoff, or reframe symptom vs root cause.
-- **Depth over premature breadth**: do not rotate to a new clarity dimension just for coverage while the current answer is still vague; stay on the same thread until one layer deeper, one assumption clearer, or one boundary tighter.
+- **Depth over premature breadth**: do not rotate to a new clarity dimension just for coverage while the current answer is still vague; stay on the same thread until one layer deeper, one assumption clearer, or one boundary tighter. Even in fast-converging brownfield interviews, honor `followup_guard_triggered` from `di.mjs` (`recommended_followup_dimension`) and complete at least one consecutive same-dimension follow-up before setting `pressure_pass_complete`.
 - **Mandatory pressure pass**: before crystallizing, revisit at least one earlier answer with a deeper evidence-, assumption-, or tradeoff-focused follow-up.
 - **Preflight first**: always run Phase 0 Preflight Context Intake before asking the first interview question.
 - **Brownfield doc/context grounding**: before user-facing questions on an existing repo, inspect applicable repo instructions and docs (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `README*`, relevant `docs/` contracts/plans/ADRs, existing `.deep-interview/context/` snapshots, and local glossaries such as `CONTEXT.md` or `CONTEXT-MAP.md`).
@@ -154,6 +154,7 @@ node <skill-dir>/scripts/di.mjs record-round --input '<json>'
 
 ### 2d) Report Progress & Controls
 - After each round, display a concise weighted breakdown table, readiness-gate status, and next target dimension.
+- If `di.mjs` reports `followup_guard_triggered: true` (zero consecutive same-dimension follow-ups so far), stay on `recommended_followup_dimension` for a deeper evidence/assumption/tradeoff follow-up rather than rotating every round.
 - Do not offer early exit before Round 4 AND before at least one explicit assumption probe + persistent follow-up have occurred.
 - Soft warning at profile midpoint (`3 / 6 / 10`).
 - If ambiguity stalls within `±0.05` across 3 consecutive rounds, force **Ontologist** mode once.
@@ -189,10 +190,10 @@ Treat `.deep-interview/specs/deep-interview-{slug}.md` (plus its context snapsho
   3. Author `.deep-interview/reports/deep-interview-{slug}.html` as a **single HTML file** (online CDN fonts/icons allowed with system fallbacks; **zero** local sibling CSS/JS dependencies) anchored by **at least 3 responsive, interactive animated inline SVG diagrams** (animated flow pulses, Play/Pause/Prev/Next step controls, tap-to-inspect node detail panels, light/dark toggle, `prefers-reduced-motion` support, mobile `375px` readability).
   4. Deterministically validate the generated HTML before presenting it:
      ```bash
-     node <skill-dir>/scripts/di.mjs validate-report --file .deep-interview/reports/deep-interview-{slug}.html
+     node <skill-dir>/scripts/di.mjs validate-report --strict --file .deep-interview/reports/deep-interview-{slug}.html
      ```
      If any error is reported, fix the HTML and re-run until `valid: true`.
-  5. Close session state via `di.mjs close --outcome crystallized --spec-path ... --transcript-path ... --report-path ...` (preserving `--residual-risk` if applicable) and share the clickable file paths.
+  5. Close session state via `di.mjs close --outcome crystallized --spec-path ... --transcript-path ... --report-path ...` (preserving `--residual-risk` if applicable) and share the clickable file paths. If `di.mjs audit` is run for QA verification, report any non-pass `weak_axes` verbatim in the final summary without omitting them.
   6. After delivering the report, offer optional next actions (Plan, Implement, Refine, or Done).
 
 ### 2. Plan / Architecture Review
@@ -231,6 +232,6 @@ Treat `.deep-interview/specs/deep-interview-{slug}.md` (plus its context snapsho
 - [ ] Facts routed before judgment (`[from-code][auto-confirmed]` did not consume user rounds; 3-turn Dialectic Rhythm Guard honored)
 - [ ] Brownfield preflight inspected repo docs/rules/context and challenged conflicting terminology
 - [ ] Transcript saved to `.deep-interview/interviews/{slug}-{timestamp}.md` and spec saved to `.deep-interview/specs/deep-interview-{slug}.md`
-- [ ] Phase 5 handoff presented with Deep Investigation → Single Animated HTML Report as the recommended default (and `di.mjs validate-report` passed if generated)
+- [ ] Phase 5 handoff presented with Deep Investigation → Single Animated HTML Report as the recommended default (and `di.mjs validate-report --strict` passed if generated; any `di.mjs audit` `weak_axes` reported verbatim if audited)
 - [ ] No direct application code edits performed inside deep-interview mode
 </Final_Checklist>
